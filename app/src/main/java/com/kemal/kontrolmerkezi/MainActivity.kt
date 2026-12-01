@@ -32,6 +32,8 @@ class MainActivity : Activity() {
     private lateinit var store: Store
     private lateinit var tvBox: LinearLayout
     private lateinit var appBox: LinearLayout
+    private lateinit var tvSlot: View
+    private lateinit var workArea: View
 
     private val bg = Color.parseColor("#F2F1EE")
     private val card = Color.WHITE
@@ -90,16 +92,23 @@ class MainActivity : Activity() {
             gravity = Gravity.END
         })
 
-        // TV penceresinin oturacağı boş alan (pencereyle aynı yükseklikte)
-        col.addView(TextView(this).apply {
+        // TV penceresinin oturacağı yuva (genişliğe göre 16:9)
+        tvSlot = TextView(this).apply {
             text = "TV burada açılır"
             textSize = 12f
             setTextColor(textSoft)
             gravity = Gravity.CENTER
             background = rounded(Color.TRANSPARENT, 12, dashed = true)
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, tvRect().height()).apply {
+        }
+        col.addView(tvSlot, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200)).apply {
             topMargin = dp(8)
         })
+        tvSlot.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val want = v.width * 9 / 16
+            if (v.width > 0 && v.layoutParams.height != want) {
+                v.layoutParams = v.layoutParams.apply { height = want }
+            }
+        }
 
         col.addView(header("TV seçimi"))
         tvBox = LinearLayout(this).apply {
@@ -134,9 +143,25 @@ class MainActivity : Activity() {
         appBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(appBox)
 
-        return ScrollView(this).apply {
+        // Sol: uygulamaların pencere olarak açılacağı alan
+        workArea = TextView(this).apply {
+            text = "Uygulama alanı\nSağdan bir uygulama seç"
+            textSize = 15f
+            setTextColor(textSoft)
+            gravity = Gravity.CENTER
+            background = rounded(Color.TRANSPARENT, 16, dashed = true)
+        }
+        val strip = ScrollView(this).apply { addView(col) }
+
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(bg)
-            addView(col)
+            fitsSystemWindows = true
+            setPadding(dp(12), dp(8), 0, dp(8))
+            addView(workArea, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.64f).apply {
+                topMargin = dp(4); bottomMargin = dp(4)
+            })
+            addView(strip, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.36f))
         }
     }
 
@@ -211,14 +236,11 @@ class MainActivity : Activity() {
 
     // ---------- Açma ----------
 
-    /** TV penceresinin yeri: sağ üst, saatin hemen altı, ekranın %40 genişliği, 16:9. */
-    private fun tvRect(): Rect {
-        val screen = windowManager.maximumWindowMetrics.bounds
-        val w = (screen.width() * 0.40).toInt()
-        val h = w * 9 / 16
-        val m = dp(12)
-        val top = dp(110) // durum çubuğu + saat + tarih
-        return Rect(screen.width() - w - m, top, screen.width() - m, top + h)
+    /** Bir görünümün ekrandaki gerçek yeri. Pencereler tam bu alanın üstüne açılır. */
+    private fun screenRect(v: View): Rect {
+        val loc = IntArray(2)
+        v.getLocationOnScreen(loc)
+        return Rect(loc[0], loc[1], loc[0] + v.width, loc[1] + v.height)
     }
 
     private fun open(b: Btn, isTv: Boolean) {
@@ -233,14 +255,10 @@ class MainActivity : Activity() {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         try {
-            if (isTv) {
-                val opts = ActivityOptions.makeBasic().setLaunchBounds(tvRect())
-                startActivity(intent, opts.toBundle())
-            } else {
-                // Bölünmüş ekranda diğer yarıda aç
-                intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
-                startActivity(intent)
-            }
+            // TV'ler sağ üstteki yuvaya, diğer her şey soldaki uygulama alanına pencere olarak açılır
+            val target = screenRect(if (isTv) tvSlot else workArea)
+            val opts = ActivityOptions.makeBasic().setLaunchBounds(target)
+            startActivity(intent, opts.toBundle())
         } catch (e: Exception) {
             toast("Açılamadı: ${e.message}")
         }
