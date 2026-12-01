@@ -17,6 +17,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
 
@@ -73,11 +74,36 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(12), dp(12), dp(24))
         }
 
-        col.addView(header("TV köşesi"))
+        // Sağ üstte tarih ve saat
+        col.addView(TextClock(this).apply {
+            format24Hour = "HH:mm"
+            format12Hour = "HH:mm"
+            textSize = 34f
+            setTextColor(textMain)
+            gravity = Gravity.END
+        })
+        col.addView(TextClock(this).apply {
+            format24Hour = "d MMMM yyyy, EEEE"
+            format12Hour = "d MMMM yyyy, EEEE"
+            textSize = 14f
+            setTextColor(textSoft)
+            gravity = Gravity.END
+        })
+
+        // TV penceresinin oturacağı boş alan (pencereyle aynı yükseklikte)
+        col.addView(TextView(this).apply {
+            text = "TV burada açılır"
+            textSize = 12f
+            setTextColor(textSoft)
+            gravity = Gravity.CENTER
+            background = rounded(Color.TRANSPARENT, 12, dashed = true)
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, tvRect().height()).apply {
+            topMargin = dp(8)
+        })
+
+        col.addView(header("TV seçimi"))
         tvBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(Color.TRANSPARENT, 12, dashed = true)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         col.addView(tvBox)
 
@@ -185,6 +211,16 @@ class MainActivity : Activity() {
 
     // ---------- Açma ----------
 
+    /** TV penceresinin yeri: sağ üst, saatin hemen altı, ekranın %40 genişliği, 16:9. */
+    private fun tvRect(): Rect {
+        val screen = windowManager.maximumWindowMetrics.bounds
+        val w = (screen.width() * 0.40).toInt()
+        val h = w * 9 / 16
+        val m = dp(12)
+        val top = dp(110) // durum çubuğu + saat + tarih
+        return Rect(screen.width() - w - m, top, screen.width() - m, top + h)
+    }
+
     private fun open(b: Btn, isTv: Boolean) {
         val intent: Intent? = when (b.type) {
             Btn.APP -> packageManager.getLaunchIntentForPackage(b.target)
@@ -198,13 +234,7 @@ class MainActivity : Activity() {
 
         try {
             if (isTv) {
-                // Sağ üst köşe: ekran genişliğinin yaklaşık üçte biri, 16:9
-                val screen = windowManager.maximumWindowMetrics.bounds
-                val w = (screen.width() * 0.32).toInt()
-                val h = w * 9 / 16
-                val m = dp(12)
-                val rect = Rect(screen.width() - w - m, m, screen.width() - m, m + h)
-                val opts = ActivityOptions.makeBasic().setLaunchBounds(rect)
+                val opts = ActivityOptions.makeBasic().setLaunchBounds(tvRect())
                 startActivity(intent, opts.toBundle())
             } else {
                 // Bölünmüş ekranda diğer yarıda aç
