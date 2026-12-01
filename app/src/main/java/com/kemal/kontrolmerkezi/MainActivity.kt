@@ -65,11 +65,9 @@ class MainActivity : Activity() {
             if (dashed) setStroke(dp(1), Color.parseColor("#BBBBBB"), dp(6).toFloat(), dp(4).toFloat())
         }
 
-    private fun header(text: String) = TextView(this).apply {
-        this.text = text
-        textSize = 13f
-        setTextColor(textSoft)
-        setPadding(dp(4), dp(14), 0, dp(6))
+    // Taslaktaki gibi başlık yok, sadece küçük boşluk
+    private fun header(@Suppress("UNUSED_PARAMETER") text: String) = View(this).apply {
+        minimumHeight = dp(8)
     }
 
     private fun buildUi(): View {
@@ -82,7 +80,7 @@ class MainActivity : Activity() {
         col.addView(TextClock(this).apply {
             format24Hour = "HH:mm"
             format12Hour = "HH:mm"
-            textSize = 34f
+            textSize = 26f
             setTextColor(textMain)
             gravity = Gravity.END
         })
@@ -210,15 +208,17 @@ class MainActivity : Activity() {
     private fun fillGrid(box: LinearLayout, list: List<Btn>, isTv: Boolean) {
         box.removeAllViews()
         val cells = list.mapIndexed { i, b -> buttonView(b, i, isTv) } + addButtonView(isTv)
-        cells.chunked(3).forEach { rowCells ->
+        val cols = if (isTv) 5 else 3
+        val h = if (isTv) dp(56) else dp(78)
+        cells.chunked(cols).forEach { rowCells ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             rowCells.forEach { cell ->
-                row.addView(cell, LinearLayout.LayoutParams(0, dp(86), 1f).apply {
+                row.addView(cell, LinearLayout.LayoutParams(0, h, 1f).apply {
                     setMargins(dp(4), dp(4), dp(4), dp(4))
                 })
             }
-            repeat(3 - rowCells.size) {
-                row.addView(View(this), LinearLayout.LayoutParams(0, dp(86), 1f).apply {
+            repeat(cols - rowCells.size) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, h, 1f).apply {
                     setMargins(dp(4), dp(4), dp(4), dp(4))
                 })
             }
@@ -226,14 +226,15 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun cell(label: String, iconView: View): LinearLayout =
+    private fun cell(label: String, iconView: View, small: Boolean = false): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             background = rounded(card)
             setPadding(dp(4), dp(6), dp(4), dp(6))
-            addView(iconView, LinearLayout.LayoutParams(dp(40), dp(40)))
-            addView(TextView(context).apply {
+            val size = if (small) dp(36) else dp(40)
+            addView(iconView, LinearLayout.LayoutParams(size, size))
+            if (!small) addView(TextView(context).apply {
                 text = label
                 textSize = 12f
                 setTextColor(textMain)
@@ -254,7 +255,7 @@ class MainActivity : Activity() {
         } else {
             icon.setImageResource(android.R.drawable.ic_menu_compass)
         }
-        return cell(b.label, icon).apply {
+        return cell(b.label, icon, small = isTv).apply {
             setOnClickListener { open(b, isTv) }
             setOnLongClickListener { editMenu(index, isTv); true }
         }
@@ -267,7 +268,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(textSoft)
         }
-        return cell("Ekle", plus).apply { setOnClickListener { addDialog(isTv) } }
+        return cell("Ekle", plus, small = isTv).apply { setOnClickListener { addDialog(isTv) } }
     }
 
     // ---------- Açma ----------
