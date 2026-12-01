@@ -8,6 +8,8 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
+import android.view.KeyEvent
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
@@ -91,6 +93,12 @@ class MainActivity : Activity() {
             setTextColor(textSoft)
             gravity = Gravity.END
         })
+        col.addView(TextView(this).apply {
+            text = "Sürüm " + packageManager.getPackageInfo(packageName, 0).versionName
+            textSize = 11f
+            setTextColor(textSoft)
+            gravity = Gravity.END
+        })
 
         // TV penceresinin oturacağı yuva (genişliğe göre 16:9)
         tvSlot = TextView(this).apply {
@@ -137,6 +145,34 @@ class MainActivity : Activity() {
                 textSize = 11f
                 setTextColor(textSoft)
             })
+        })
+
+        // Spotify: çalanı kontrol eden düğmeler, adına dokununca Spotify açılır
+        col.addView(header("Spotify"))
+        col.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(card)
+            setPadding(dp(14), dp(6), dp(8), dp(6))
+            addView(TextView(context).apply {
+                text = "Spotify'ı aç"
+                textSize = 15f
+                setTextColor(textMain)
+                setOnClickListener { open(Btn(Btn.APP, "com.spotify.music", "Spotify"), isTv = false) }
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { })
+            listOf(
+                "⏮" to KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+                "⏯" to KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+                "⏭" to KeyEvent.KEYCODE_MEDIA_NEXT,
+            ).forEach { (sym, key) ->
+                addView(TextView(context).apply {
+                    text = sym
+                    textSize = 24f
+                    gravity = Gravity.CENTER
+                    setTextColor(textMain)
+                    setOnClickListener { mediaKey(key) }
+                }, LinearLayout.LayoutParams(dp(56), dp(48)))
+            }
         })
 
         col.addView(header("Uygulamalar"))
@@ -330,6 +366,13 @@ class MainActivity : Activity() {
         change(list)
         if (isTv) store.tv = list else store.apps = list
         refresh()
+    }
+
+    /** Çalan müziğe (Spotify vb.) oynat/duraklat/ileri/geri komutu gönderir. */
+    private fun mediaKey(code: Int) {
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
