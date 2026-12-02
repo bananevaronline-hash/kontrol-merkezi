@@ -27,13 +27,13 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: APK'yı adlandır
-        run: cp app/build/outputs/apk/debug/app-debug.apk KontrolMerkezi.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk KemalAjanda.apk
 
       - name: Son sürüm olarak yayınla
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete son-surum -y --cleanup-tag || true
-          gh release create son-surum KontrolMerkezi.apk \
-            --title "Kontrol Merkezi - son sürüm" \
-            --notes "Tablette bu sayfayı açıp KontrolMerkezi.apk dosyasına dokunarak indirin ve kurun."
+          gh release delete kemal-ajanda -y --cleanup-tag || true
+          gh release create kemal-ajanda KemalAjanda.apk \
+            --title "Kemal-Ajanda - son sürüm" \
+            --notes "Tablette ve telefonda bu sayfayı açıp KemalAjanda.apk dosyasına dokunarak indirin ve kurun."

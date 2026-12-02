@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.kemal.kontrolmerkezi"
+    namespace = "com.kemal.ajanda"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.kemal.kontrolmerkezi"
+        applicationId = "com.kemal.ajanda"
         minSdk = 30
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 1
+        versionName = "1.0"
     }
 
     // Sabit imza: her derlemede aynı anahtar kullanılır,
